@@ -67,6 +67,9 @@ filter_summary.json
 validation_report.json
 filter_results.json
 
+# ABO download cache
+.cache/
+
 # Generated files and directories
 electronics/
 furniture/

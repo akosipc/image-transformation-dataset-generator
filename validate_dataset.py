@@ -37,6 +37,8 @@ CATEGORIES = [
     "sports_equipment",
 ]
 
+SOURCE_DIRS = ["public", "synthetic"]
+
 # Background removal challenges by category
 CATEGORY_CHALLENGES = {
     "electronics": {
@@ -166,21 +168,33 @@ class ValidationReport:
 class DatasetValidator:
     """Validates dataset for background removal testing."""
 
-    def __init__(self, dataset_path: str):
+    def __init__(
+        self,
+        dataset_path: str,
+        source_filter: str = "both",
+        categories_filter: Optional[List[str]] = None,
+    ):
         self.dataset_path = Path(dataset_path).resolve()
+        self.source_filter = source_filter
+        self.categories_filter = categories_filter
         self.report = ValidationReport(dataset_path=str(self.dataset_path))
 
     def validate(self) -> ValidationReport:
         """Run full validation on the dataset."""
         print(f"🔍 Validating dataset: {self.dataset_path}")
+        print(f"   Source filter: {self.source_filter}")
+        if self.categories_filter:
+            print(f"   Categories: {', '.join(self.categories_filter)}")
         print("=" * 60)
 
-        # Check if path exists
         if not self.dataset_path.exists():
             raise FileNotFoundError(f"Dataset path does not exist: {self.dataset_path}")
 
-        # Analyze each category
-        for category in CATEGORIES:
+        cats = self.categories_filter if self.categories_filter else CATEGORIES
+        for category in cats:
+            if category not in CATEGORIES:
+                print(f"⚠️  Unknown category: {category}, skipping")
+                continue
             self._analyze_category(category)
 
         # Calculate overall metrics
@@ -197,7 +211,6 @@ class DatasetValidator:
 
         analysis = CategoryAnalysis(name=category)
 
-        # Check if category folder exists
         if not category_path.exists():
             self.report.missing_categories.append(category)
             analysis.recommendations.append(f"Create category folder: {category}/")
@@ -205,8 +218,31 @@ class DatasetValidator:
             print(f"\n⚠️  Category '{category}': FOLDER NOT FOUND")
             return
 
-        # Count images
-        images = self._get_images_in_folder(category_path)
+        # Collect images from source subdirs based on filter
+        images = []
+        if self.source_filter == "both":
+            for source_dir in SOURCE_DIRS:
+                source_path = category_path / source_dir
+                if source_path.exists():
+                    images.extend(self._get_images_in_folder(source_path))
+            # Also check category root for loose images
+            images.extend(self._get_images_in_folder(category_path))
+        else:
+            source_path = category_path / self.source_filter
+            if source_path.exists():
+                images.extend(self._get_images_in_folder(source_path))
+            else:
+                # Fall back to category root if source subdir not found
+                images.extend(self._get_images_in_folder(category_path))
+
+        # Deduplicate by path
+        seen = set()
+        unique_images = []
+        for img in images:
+            if str(img) not in seen:
+                seen.add(str(img))
+                unique_images.append(img)
+        images = unique_images
         analysis.image_count = len(images)
         self.report.total_images += len(images)
 
@@ -782,9 +818,12 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  python validate_dataset.py                    # Validate current directory
-  python validate_dataset.py ./my_dataset       # Validate specific directory
-  python validate_dataset.py . --generate-checklist  # Generate markdown checklist
+  python validate_dataset.py                          # Validate current directory
+  python validate_dataset.py ./my_dataset             # Validate specific directory
+  python validate_dataset.py . --source public        # Validate only real (public) images
+  python validate_dataset.py . --source synthetic     # Validate only synthetic images
+  python validate_dataset.py . --categories electronics,jewelry
+  python validate_dataset.py . --generate-checklist   # Generate markdown checklist
         """,
     )
 
@@ -793,6 +832,27 @@ Examples:
         nargs="?",
         default=".",
         help="Dataset directory to validate (default: current directory)",
+    )
+
+    parser.add_argument(
+        "--input",
+        type=str,
+        default=None,
+        help="Dataset directory to validate (alias for positional argument)",
+    )
+
+    parser.add_argument(
+        "--categories",
+        type=str,
+        default=None,
+        help="Comma-separated list of categories to validate (default: all)",
+    )
+
+    parser.add_argument(
+        "--source",
+        choices=["public", "synthetic", "both"],
+        default="both",
+        help="Validate only 'public', 'synthetic', or 'both' source subdirs (default: both)",
     )
 
     parser.add_argument(
@@ -819,9 +879,24 @@ Examples:
 
     args = parser.parse_args()
 
+    # Use --input if provided, otherwise use positional argument
+    dataset_path = args.input if args.input else args.directory
+
+    # Parse categories filter
+    categories_filter = None
+    if args.categories:
+        categories_filter = [c.strip() for c in args.categories.split(",")]
+        invalid = [c for c in categories_filter if c not in CATEGORIES]
+        if invalid:
+            print(f"Error: Invalid categories: {', '.join(invalid)}", file=sys.stderr)
+            print(f"Available categories: {', '.join(CATEGORIES)}", file=sys.stderr)
+            sys.exit(1)
+
     try:
         # Run validation
-        validator = DatasetValidator(args.directory)
+        validator = DatasetValidator(
+            dataset_path, source_filter=args.source, categories_filter=categories_filter
+        )
         report = validator.validate()
 
         # Export JSON report

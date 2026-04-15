@@ -31,7 +31,7 @@ import argparse
 import json
 import os
 import random
-from typing import Dict, List, Any
+from typing import Dict, List, Any, Optional
 
 
 # =============================================================================
@@ -297,35 +297,46 @@ def create_category_metadata(category: str, config: Dict[str, Any]) -> Dict[str,
     }
 
 
-def generate_all_prompts(output_dir: str = ".", prompts_per_category: int = 10) -> None:
+def generate_all_prompts(
+    output_dir: str = ".",
+    prompts_per_category: int = 10,
+    categories: Optional[list] = None,
+) -> None:
     """
     Generate all prompts and save to JSON files.
 
     Args:
         output_dir: Base output directory
         prompts_per_category: Number of prompts per category
+        categories: List of categories to generate (None = all)
     """
+    if categories is None:
+        categories = list(CATEGORY_CONFIG.keys())
+
+    invalid = [c for c in categories if c not in CATEGORY_CONFIG]
+    if invalid:
+        print(f"Error: Invalid categories: {', '.join(invalid)}")
+        print(f"Available categories: {', '.join(CATEGORY_CONFIG.keys())}")
+        return
+
     print(f"Generating synthetic image prompts...")
     print(f"Output directory: {os.path.abspath(output_dir)}")
     print(f"Prompts per category: {prompts_per_category}")
-    print(f"Total categories: {len(CATEGORY_CONFIG)}")
-    print(f"Total prompts: {len(CATEGORY_CONFIG) * prompts_per_category}")
+    print(f"Categories: {', '.join(categories)}")
+    print(f"Total prompts: {len(categories) * prompts_per_category}")
     print("-" * 60)
 
-    for category, config in CATEGORY_CONFIG.items():
-        # Create category directory
+    for category in categories:
+        config = CATEGORY_CONFIG[category]
         category_dir = os.path.join(output_dir, category, "synthetic")
         os.makedirs(category_dir, exist_ok=True)
 
-        # Generate prompts
         prompts = generate_prompts_for_category(category, config, prompts_per_category)
 
-        # Save prompts to JSON
         prompts_file = os.path.join(category_dir, "prompts.json")
         with open(prompts_file, "w", encoding="utf-8") as f:
             json.dump(prompts, f, indent=2, ensure_ascii=False)
 
-        # Create metadata file
         metadata = create_category_metadata(category, config)
         metadata_file = os.path.join(category_dir, "metadata.json")
         with open(metadata_file, "w", encoding="utf-8") as f:
@@ -445,6 +456,13 @@ For Leonardo.ai:
     )
 
     parser.add_argument(
+        "--categories",
+        type=str,
+        default="all",
+        help="Comma-separated list of categories, or 'all' (default: all)",
+    )
+
+    parser.add_argument(
         "--examples",
         action="store_true",
         help="Show sample prompts without generating files",
@@ -455,7 +473,11 @@ For Leonardo.ai:
     if args.examples:
         show_examples()
     else:
-        generate_all_prompts(args.output_dir, args.prompts_per_category)
+        if args.categories.lower() == "all":
+            categories = None
+        else:
+            categories = [c.strip() for c in args.categories.split(",")]
+        generate_all_prompts(args.output_dir, args.prompts_per_category, categories)
 
 
 if __name__ == "__main__":
