@@ -1,0 +1,120 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+
+# IDEs and editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Dataset images - DO NOT commit actual images
+# Only commit scripts and documentation
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.bmp
+*.tiff
+*.webp
+*.svg
+*.ico
+
+# But allow example/sample images in a specific directory
+!examples/*.jpg
+!examples/*.jpeg
+!examples/*.png
+!docs/images/*.png
+!docs/images/*.jpg
+
+# Download logs and metadata
+download_dataset.log
+*.log
+metadata/
+download_summary.json
+filter_summary.json
+validation_report.json
+filter_results.json
+
+# Generated files and directories
+electronics/
+furniture/
+collectibles/
+jewelry/
+school_supplies/
+apparel/
+sports_equipment/
+filtered/
+rejected/
+approved/
+synthetic/
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.backup
+*.cache
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Pyre type checker
+.pyre/
+
+# pytype static type analyzer
+.pytype/
+
+# Cython debug symbols
+cython_debug/
+
+# uv
+.uv
