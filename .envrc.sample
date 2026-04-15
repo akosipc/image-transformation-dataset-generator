@@ -1,0 +1,8 @@
+# Leonardo.ai API key for synthetic image generation
+# Get your key at: https://app.leonardo.ai/api-access
+# Copy this file to .envrc and fill in your key
+export LEONARDO_API_KEY="your-leonardo-api-key-here"
+
+# Kaggle API key (optional, for Kaggle dataset downloads)
+# Get your key at: https://www.kaggle.com/settings → Account → Create New Token
+# Place the downloaded kaggle.json at ~/.kaggle/kaggle.json

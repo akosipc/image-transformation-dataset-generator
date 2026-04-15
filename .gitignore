@@ -67,6 +67,10 @@ filter_summary.json
 validation_report.json
 filter_results.json
 
+# Environment variables (contains API keys)
+.envrc
+.env
+
 # ABO download cache
 .cache/
 

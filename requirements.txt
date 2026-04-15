@@ -21,6 +21,9 @@ opencv-python>=4.8.0
 boto3>=1.28.0
 pandas>=2.0.0
 
+# Optional: For Leonardo.ai image generation
+# leonardo-api>=0.0.11
+
 # Optional: For Kaggle downloads
 # kaggle>=1.5.0
 # kagglehub>=0.1.0
